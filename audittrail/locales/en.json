@@ -1,0 +1,13 @@
+{
+  "change.added": "{field} was set to {new}",
+  "change.removed": "{field} was removed (was {old})",
+  "change.changed": "{field} changed from {old} to {new}",
+  "verify.ok": "History is intact ({count} entries verified)",
+  "verify.hash_mismatch": "Entry {index} was modified: its content does not match its hash",
+  "verify.broken_link": "Entry {index} does not link to the previous entry",
+  "verify.index_gap": "Entry {index} is out of sequence (an entry may be missing)",
+  "field.price": "Price",
+  "field.status": "Status",
+  "field.address.city": "City",
+  "field.owner.name": "Owner name"
+}

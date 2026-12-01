@@ -1,0 +1,13 @@
+{
+  "change.added": "{field} को {new} पर सेट किया गया",
+  "change.removed": "{field} हटाया गया (पहले: {old})",
+  "change.changed": "{field} को {old} से बदलकर {new} किया गया",
+  "verify.ok": "इतिहास सुरक्षित है ({count} प्रविष्टियाँ सत्यापित)",
+  "verify.hash_mismatch": "प्रविष्टि {index} में बदलाव किया गया है: सामग्री हैश से मेल नहीं खाती",
+  "verify.broken_link": "प्रविष्टि {index} पिछली प्रविष्टि से जुड़ी नहीं है",
+  "verify.index_gap": "प्रविष्टि {index} क्रम से बाहर है (कोई प्रविष्टि गायब हो सकती है)",
+  "field.price": "कीमत",
+  "field.status": "स्थिति",
+  "field.address.city": "शहर",
+  "field.owner.name": "मालिक का नाम"
+}

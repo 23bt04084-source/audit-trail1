@@ -1,0 +1,13 @@
+{
+  "change.added": "{field} ને {new} પર સેટ કરવામાં આવ્યું",
+  "change.removed": "{field} દૂર કરવામાં આવ્યું (પહેલાં: {old})",
+  "change.changed": "{field} {old} થી બદલીને {new} કરવામાં આવ્યું",
+  "verify.ok": "ઇતિહાસ સુરક્ષિત છે ({count} નોંધ ચકાસાઈ)",
+  "verify.hash_mismatch": "નોંધ {index} માં ફેરફાર થયો છે: સામગ્રી હૅશ સાથે મેળ ખાતી નથી",
+  "verify.broken_link": "નોંધ {index} અગાઉની નોંધ સાથે જોડાયેલી નથી",
+  "verify.index_gap": "નોંધ {index} ક્રમની બહાર છે (કોઈ નોંધ ખૂટતી હોઈ શકે)",
+  "field.price": "કિંમત",
+  "field.status": "સ્થિતિ",
+  "field.address.city": "શહેર",
+  "field.owner.name": "માલિકનું નામ"
+}
