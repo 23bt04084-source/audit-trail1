@@ -16,8 +16,8 @@ detect if the history was tampered with. All messages support
 Requires Python 3.10+.
 
 ```powershell
-git clone https://github.com/<23bt04084-source>/audit-trail1.git
-cd audit-trail1
+git clone https://github.com/<23bt04084-source>/audit-trail.git
+cd audit-trail
 python -m venv .venv
 .venv\Scripts\activate
 python -m pip install pytest
