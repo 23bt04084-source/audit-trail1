@@ -37,8 +37,24 @@ python -m examples.property_example
 This records changes to a property listing and prints the history and
 verification result in English, Hindi and Gujarati.
 
-## Web demo
-Open http://127.0.0.1:8000 to edit a property, view the history in English/Hindi/Gujarati, and simulate tampering to see the hash chain detect it.
+## Web demo (runs locally)
+A small browser page that uses the library: edit a property, view the history
+in English/Hindi/Gujarati, and simulate tampering to see the hash chain detect it.
+
+```powershell
+python -m webapp.server
+```
+
+Then open `http://127.0.0.1:8000` in your browser. This address only works on
+your own computer while the server is running, so it is not a public link.
+
+**History intact:**
+
+![Web demo: history intact](docs/web-demo-valid.png)
+
+**Tampering detected:**
+
+![Web demo: tampering detected](docs/web-demo-tampered.png)
 
 ## Usage
 ```python
