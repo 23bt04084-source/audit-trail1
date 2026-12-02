@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Trail</title>
+<style>
+  :root {
+    --bg:#f6f7f9; --card:#ffffff; --text:#1d2330; --muted:#667085; --border:#e2e5ea;
+    --accent:#2f5bea; --on-accent:#ffffff;
+    --ok-bg:#e7f6ec; --ok:#157a3c; --bad-bg:#fdeceb; --bad:#b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#12151c; --card:#1b2029; --text:#e8ebf2; --muted:#9aa3b5; --border:#2c3340;
+      --accent:#7a9bff; --on-accent:#10131a;
+      --ok-bg:#12301f; --ok:#6fd392; --bad-bg:#3a1a18; --bad:#ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family: system-ui, "Segoe UI", "Nirmala UI", sans-serif; line-height:1.5; }
+  .wrap { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:center; margin-bottom:20px; }
+  h1 { margin:0; font-size:1.5rem; }
+  .sub { margin:2px 0 0; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  h2 { margin:0 0 12px; font-size:1.05rem; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin:10px 0 4px; }
+  input, select { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:8px;
+                  background:var(--bg); color:var(--text); font:inherit; }
+  .buttons { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  button { padding:9px 14px; border-radius:8px; border:1px solid var(--border);
+           background:var(--card); color:var(--text); font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  #message { min-height:1.4em; margin-top:10px; font-size:.9rem; }
+  #message.error { color:var(--bad); }
+  #verify { padding:12px; border-radius:8px; white-space:pre-line; }
+  #verify.ok { background:var(--ok-bg); color:var(--ok); }
+  #verify.bad { background:var(--bad-bg); color:var(--bad); }
+  .hash { margin-top:10px; font-size:.8rem; color:var(--muted); word-break:break-all; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  ul#history { list-style:none; margin:0; padding:0; }
+  ul#history > li { border-top:1px solid var(--border); padding:10px 0; }
+  ul#history > li:first-child { border-top:0; }
+  .entry-head { font-size:.85rem; color:var(--muted); }
+  .entry-hash { font-size:.75rem; color:var(--muted); }
+  .changes { margin:4px 0; padding-left:18px; }
+  .full { grid-column:1 / -1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="sub" data-i18n="subtitle"></p>
+    </div>
+    <div>
+      <label for="locale" data-i18n="language"></label>
+      <select id="locale">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="gu">ગુજરાતી</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2 data-i18n="record_title"></h2>
+      <label for="price" data-i18n="price"></label>
+      <input id="price" type="number" min="0" step="1">
+      <label for="status" data-i18n="status"></label>
+      <select id="status"></select>
+      <label for="city" data-i18n="city"></label>
+      <input id="city" type="text">
+      <label for="owner_name" data-i18n="owner_name"></label>
+      <input id="owner_name" type="text">
+      <label for="actor" data-i18n="actor"></label>
+      <input id="actor" type="text" value="agent_meera">
+      <div class="buttons">
+        <button id="save" class="primary" data-i18n="save"></button>
+      </div>
+      <div id="message"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="verify_title"></h2>
+      <div id="verify"></div>
+      <div class="hash"><span data-i18n="head_hash"></span>:
+        <span id="head" class="mono"></span></div>
+      <div class="buttons">
+        <button id="tamper" data-i18n="tamper"></button>
+        <button id="reset" data-i18n="reset"></button>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2 data-i18n="history_title"></h2>
+      <ul id="history"></ul>
+    </section>
+  </div>
+</div>
+
+<script>
+const LOCALE_TAGS = { en: "en-IN", hi: "hi-IN", gu: "gu-IN" };
+const STATUS_VALUES = ["available", "sold", "rented"];
+let ui = {};
+let locale = "en";
+
+const $ = (id) => document.getElementById(id);
+const t = (key) => (ui[locale] && ui[locale][key]) || (ui.en && ui.en[key]) || key;
+
+async function api(path, method = "GET", body = null) {
+  const options = { method };
+  if (body) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(`${path}?locale=${locale}`, options);
+  const data = await response.json();
+  if (!response.ok) throw data;
+  return data;
+}
+
+function showMessage(text, isError = false) {
+  const box = $("message");
+  box.textContent = text;
+  box.className = isError ? "error" : "";
+}
+
+function errorText(error) {
+  const key = `error.${error && error.code}`;
+  return ui.en && ui.en[key] ? t(key) : t("error.generic");
+}
+
+function applyLabels() {
+  document.documentElement.lang = locale;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  const select = $("status");
+  const selected = select.value || STATUS_VALUES[0];
+  select.replaceChildren();
+  STATUS_VALUES.forEach((value) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = t(`status_${value}`);
+    select.appendChild(option);
+  });
+  select.value = selected;
+}
+
+function fillForm(record) {
+  $("price").value = record.price;
+  $("status").value = record.status;
+  $("city").value = record.address.city;
+  $("owner_name").value = record.owner.name;
+}
+
+function readForm() {
+  return {
+    price: $("price").value,
+    status: $("status").value,
+    city: $("city").value,
+    owner_name: $("owner_name").value,
+    actor: $("actor").value,
+  };
+}
+
+function render(state) {
+  const verify = $("verify");
+  verify.textContent = state.verification.message;
+  verify.className = state.verification.valid ? "ok" : "bad";
+  $("head").textContent = state.head_hash;
+
+  const list = $("history");
+  list.replaceChildren();
+  state.entries.slice().reverse().forEach((entry) => {
+    const item = document.createElement("li");
+
+    const head = document.createElement("div");
+    head.className = "entry-head";
+    const when = new Date(entry.timestamp).toLocaleString(LOCALE_TAGS[locale]);
+    head.textContent = `${t("entry")} ${entry.index} · ${t("by")} ${entry.actor} · ${when}`;
+
+    const changes = document.createElement("ul");
+    changes.className = "changes";
+    entry.messages.forEach((message) => {
+      const li = document.createElement("li");
+      li.textContent = message;
+      changes.appendChild(li);
+    });
+
+    const hash = document.createElement("div");
+    hash.className = "entry-hash mono";
+    hash.textContent = entry.hash.slice(0, 24) + "…";
+
+    item.append(head, changes, hash);
+    list.appendChild(item);
+  });
+}
+
+async function run(action, { refill = false, note = null } = {}) {
+  try {
+    const state = await action();
+    if (refill) fillForm(state.record);
+    render(state);
+    if (note) showMessage(typeof note === "function" ? note(state) : t(note));
+    else showMessage("");
+  } catch (error) {
+    showMessage(errorText(error), true);
+  }
+}
+
+$("save").addEventListener("click", () =>
+  run(() => api("/api/update", "POST", readForm()), {
+    refill: true,
+    note: (state) => t(state.changed ? "saved" : "no_changes"),
+  })
+);
+$("tamper").addEventListener("click", () =>
+  run(() => api("/api/tamper", "POST"), { note: "tamper_done" })
+);
+$("reset").addEventListener("click", () =>
+  run(() => api("/api/reset", "POST"), { refill: true, note: "reset_done" })
+);
+$("locale").addEventListener("change", async (event) => {
+  locale = event.target.value;
+  applyLabels();
+  await run(() => api("/api/state"));
+});
+
+async function init() {
+  try {
+    ui = await (await fetch("/ui.json")).json();
+  } catch (error) {
+    ui = { en: {} };
+  }
+  applyLabels();
+  await run(() => api("/api/state"), { refill: true });
+}
+init();
+</script>
+</body>
+</html>
