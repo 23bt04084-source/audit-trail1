@@ -36,6 +36,11 @@ class RequestError(Exception):
         super().__init__(code)
         self.code = code
 
+def read_index(body: dict) -> int:
+    try:
+        return int(body["index"])
+    except (KeyError, TypeError, ValueError):
+        raise RequestError("invalid_request")
 
 class DemoState:
     """Holds one demo property record and its audit log, saved to a JSON file."""
@@ -94,10 +99,12 @@ class DemoState:
         self._save()
         return True
 
-    def tamper(self):
-        """Simulate an attacker editing an old entry without fixing its hash."""
+    def tamper(self, index: int):
+        """Simulate an attacker editing one old entry without fixing its hash."""
         rows = copy.deepcopy([e.to_dict() for e in self.log.entries])
-        rows[0]["changes"][0]["new"] = "TAMPERED"
+        if not 0 <= index < len(rows):
+            raise RequestError("invalid_request")
+        rows[index]["changes"][0]["new"] = "TAMPERED"
         self.log = AuditLog([AuditEntry.from_dict(r) for r in rows])
         self._save()
 
@@ -172,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/update":
                     changed = STATE.update(body_reader())
                 elif path == "/api/tamper":
-                    STATE.tamper()
+                    STATE.tamper(read_index(body_reader()))
                 elif path == "/api/reset":
                     STATE.reset()
                 elif path != "/api/state":

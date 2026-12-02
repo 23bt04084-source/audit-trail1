@@ -49,6 +49,8 @@
   .entry-hash { font-size:.75rem; color:var(--muted); }
   .changes { margin:4px 0; padding-left:18px; }
   .full { grid-column:1 / -1; }
+  ul#history button { margin-top:6px; padding:4px 10px; font-size:.8rem; }
+
 </style>
 </head>
 <body>
@@ -93,7 +95,6 @@
       <div class="hash"><span data-i18n="head_hash"></span>:
         <span id="head" class="mono"></span></div>
       <div class="buttons">
-        <button id="tamper" data-i18n="tamper"></button>
         <button id="reset" data-i18n="reset"></button>
       </div>
     </section>
@@ -200,7 +201,13 @@ function render(state) {
     hash.className = "entry-hash mono";
     hash.textContent = entry.hash.slice(0, 24) + "…";
 
-    item.append(head, changes, hash);
+    const tamperButton = document.createElement("button");
+    tamperButton.textContent = t("tamper_entry");
+    tamperButton.addEventListener("click", () =>
+      run(() => api("/api/tamper", "POST", { index: entry.index }), { note: "tamper_done" })
+    );
+
+    item.append(head, changes, hash, tamperButton);
     list.appendChild(item);
   });
 }
@@ -223,9 +230,7 @@ $("save").addEventListener("click", () =>
     note: (state) => t(state.changed ? "saved" : "no_changes"),
   })
 );
-$("tamper").addEventListener("click", () =>
-  run(() => api("/api/tamper", "POST"), { note: "tamper_done" })
-);
+
 $("reset").addEventListener("click", () =>
   run(() => api("/api/reset", "POST"), { refill: true, note: "reset_done" })
 );
