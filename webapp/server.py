@@ -13,6 +13,7 @@ from audittrail.i18n import DEFAULT_LOCALE
 
 HOST, PORT = "127.0.0.1", 8000
 STATIC_DIR = (Path(__file__).parent / "static").resolve()
+DATA_FILE = (Path(__file__).parent / "data" / "demo_state.json").resolve()
 RECORD_ID = "prop-101"
 INITIAL_RECORD = {
     "price": 5000000,
@@ -37,15 +38,41 @@ class RequestError(Exception):
 
 
 class DemoState:
-    """Holds one demo property record and its audit log (in memory)."""
+    """Holds one demo property record and its audit log, saved to a JSON file."""
 
-    def __init__(self):
-        self.reset()
+    def __init__(self, data_file: Path):
+        self.data_file = data_file
+        if not self._load():
+            self.reset()
 
     def reset(self):
         self.record = copy.deepcopy(INITIAL_RECORD)
         self.log = AuditLog()
         self.log.append(RECORD_ID, {}, copy.deepcopy(self.record), actor="system")
+        self._save()
+
+    def _save(self):
+        self.data_file.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"record": self.record, "log": json.loads(self.log.to_json())}
+        temp_file = self.data_file.with_suffix(".tmp")
+        temp_file.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        temp_file.replace(self.data_file)
+
+    def _load(self) -> bool:
+        """Load saved state. Returns False if there is no usable file."""
+        if not self.data_file.is_file():
+            return False
+        try:
+            payload = json.loads(self.data_file.read_text(encoding="utf-8"))
+            self.record = payload["record"]
+            self.log = AuditLog(
+                [AuditEntry.from_dict(row) for row in payload["log"]]
+            )
+            return True
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
 
     def update(self, form: dict) -> bool:
         """Apply form values. Returns False when nothing changed."""
@@ -64,6 +91,7 @@ class DemoState:
         if entry is None:
             return False
         self.record = new_record
+        self._save()
         return True
 
     def tamper(self):
@@ -71,9 +99,10 @@ class DemoState:
         rows = copy.deepcopy([e.to_dict() for e in self.log.entries])
         rows[0]["changes"][0]["new"] = "TAMPERED"
         self.log = AuditLog([AuditEntry.from_dict(r) for r in rows])
+        self._save()
 
 
-STATE = DemoState()
+STATE = DemoState(DATA_FILE)
 LOCK = threading.Lock()
 
 
