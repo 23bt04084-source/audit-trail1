@@ -37,6 +37,9 @@ python -m examples.property_example
 This records changes to a property listing and prints the history and
 verification result in English, Hindi and Gujarati.
 
+## Web demo
+Open http://127.0.0.1:8000 to edit a property, view the history in English/Hindi/Gujarati, and simulate tampering to see the hash chain detect it.
+
 ## Usage
 ```python
 from audittrail import AuditLog, Translator, FieldChange
